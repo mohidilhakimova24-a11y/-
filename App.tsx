@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { GameState, Character, ProblemType, GameMessage, Problem, LootItem } from './types';
 import { INITIAL_ENERGY, MAX_ENERGY, MISSIONS, RANKS, LOOT_TABLE } from './constants';
 import { generateWordProblem } from './services/geminiService';
@@ -19,6 +19,14 @@ export default function App() {
   const [currentProblem, setCurrentProblem] = useState<Problem | null>(null);
 
   const [isLoading, setIsLoading] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    audioRef.current = document.getElementById('background-music') as HTMLAudioElement;
+    if (audioRef.current) {
+        audioRef.current.volume = 0.2; // A bit quieter for background
+    }
+  }, []);
 
   const addMessage = useCallback((character: Character, text: string, isProblem: boolean = false) => {
     setMessages(prev => [...prev, { character, text, isProblem }]);
@@ -183,8 +191,17 @@ export default function App() {
     }
   }, [addMessage, currentProblem, inventory]);
 
+  const playMusic = () => {
+    if (audioRef.current && audioRef.current.paused) {
+        audioRef.current.play().catch(error => {
+            console.log("Audio autoplay was prevented by browser:", error);
+        });
+    }
+  };
+
 
   const handleSubmit = (value: string) => {
+    playMusic();
     addMessage(Character.PLAYER, value);
 
     switch (gameState) {
@@ -215,6 +232,7 @@ export default function App() {
   };
 
   const handleButtonClick = () => {
+    playMusic();
     if (gameState === GameState.MISSION_BRIEFING) {
         startMission();
     } else if (gameState === GameState.MISSION_COMPLETE) {
